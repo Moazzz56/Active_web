@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام تسجيل أفكار المشاريع</title>
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- SheetJS for real Excel (.xlsx) Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & RESET (100% Pure Embedded CSS - Zero External CSS)
+       ========================================================================= */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-body: #334155;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --indigo-50: #eef2ff;
+      --indigo-100: #e0e7ff;
+      --indigo-500: #6366f1;
+      --indigo-600: #4f46e5;
+      --indigo-700: #4338ca;
+
+      --blue-50: #eff6ff;
+      --blue-600: #2563eb;
+
+      --emerald-50: #ecfdf5;
+      --emerald-200: #a7f3d0;
+      --emerald-500: #10b981;
+      --emerald-600: #059669;
+      --emerald-700: #047857;
+
+      --amber-50: #fffbeb;
+      --amber-200: #fde68a;
+      --amber-500: #f59e0b;
+      --amber-600: #d97706;
+      --amber-800: #92400e;
+
+      --rose-50: #fff1f2;
+      --rose-100: #ffe4e6;
+      --rose-200: #fecdd3;
+      --rose-500: #f43f5e;
+      --rose-600: #e11d48;
+      --rose-700: #be123c;
+      --rose-800: #9f1239;
+
+      --slate-800: #1e293b;
+      --slate-900: #0f172a;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-xl: 0 20px 35px -5px rgba(15, 23, 42, 0.22);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Strict utility class to guarantee modals/banners stay hidden */
+    .hidden {
+      display: none !important;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+    }
+
+    svg {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-subtle);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: var(--radius-full);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* =========================================================================
+       2. HEADER & STATUS BAR
+       ========================================================================= */
+    .site-header {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--indigo-600), var(--blue-600));
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .connection-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-full);
+      display: inline-block;
+    }
+
+    .dot-amber { background-color: var(--amber-500); animation: pulse 1.5s infinite; }
+    .dot-green { background-color: var(--emerald-500); }
+    .dot-red { background-color: var(--rose-500); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .badge-open {
+      background-color: var(--emerald-50);
+      color: var(--emerald-700);
+      border-color: var(--emerald-200);
+    }
+
+    .badge-closed {
+      background-color: var(--rose-50);
+      color: var(--rose-700);
+      border-color: var(--rose-200);
+    }
+
+    /* =========================================================================
+       3. BUTTONS
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--indigo-600);
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.22);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--indigo-700);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-subtle);
+      color: var(--text-body);
+      border-color: var(--border-color);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--border-color);
+    }
+
+    .btn-danger-soft {
+      background-color: var(--rose-50);
+      color: var(--rose-700);
+      border-color: var(--rose-200);
+    }
+    .btn-danger-soft:hover:not(:disabled) {
+      background-color: var(--rose-100);
+    }
+
+    .btn-danger {
+      background-color: var(--rose-600);
+      color: #ffffff;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background-color: var(--rose-700);
+    }
+
+    .btn-excel {
+      background-color: var(--emerald-600);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+    }
+    .btn-excel:hover:not(:disabled) {
+      background-color: var(--emerald-500);
+    }
+
+    .btn-amber {
+      background-color: var(--amber-600);
+      color: #ffffff;
+    }
+    .btn-amber:hover:not(:disabled) {
+      background-color: var(--amber-500);
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 12px 18px;
+      font-size: 0.92rem;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn-edit {
+      background-color: var(--blue-50);
+      color: var(--blue-600);
+      border-color: #bfdbfe;
+    }
+    .icon-btn-edit:hover {
+      background-color: var(--blue-600);
+      color: #ffffff;
+    }
+
+    .icon-btn-delete {
+      background-color: var(--rose-50);
+      color: var(--rose-600);
+      border-color: var(--rose-200);
+    }
+    .icon-btn-delete:hover {
+      background-color: var(--rose-600);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       4. MAIN LAYOUT & ADMIN BAR
+       ========================================================================= */
+    .main-content {
+      padding: 24px 0 40px;
+    }
+
+    .admin-bar {
+      background-color: var(--slate-900);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      border: 1px solid var(--slate-800);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .admin-bar-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .admin-bar-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background-color: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .admin-bar-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .admin-bar-email {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .admin-bar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .closed-banner {
+      background-color: var(--rose-50);
+      border: 1px solid var(--rose-200);
+      color: var(--rose-800);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .closed-banner h3 {
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .closed-banner p {
+      font-size: 0.8rem;
+      color: var(--rose-700);
+      margin-top: 2px;
+    }
+
+    /* Responsive 2-Column Grid */
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* =========================================================================
+       5. CARDS & FORM STYLING
+       ========================================================================= */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .form-card-header {
+      background: linear-gradient(135deg, var(--indigo-600), var(--blue-600));
+      color: #ffffff;
+      padding: 20px 22px;
+    }
+
+    .form-card-header h2 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-card-header p {
+      font-size: 0.78rem;
+      color: var(--indigo-100);
+      margin-top: 4px;
+    }
+
+    .form-body {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-body);
+    }
+
+    .req-star {
+      color: var(--rose-500);
+    }
+
+    .opt-tag {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background-color: #ffffff;
+      color: var(--text-main);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--indigo-500);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+    }
+
+    .form-input.input-error {
+      border-color: var(--rose-500);
+      background-color: #fffafb;
+    }
+
+    .form-input.input-ok {
+      border-color: var(--emerald-500);
+    }
+
+    .form-textarea {
+      resize: none;
+      min-height: 82px;
+    }
+
+    /* File Upload Dropzone */
+    .file-input-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .file-dropzone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+      padding: 18px 14px;
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-page);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .file-dropzone:hover {
+      border-color: var(--indigo-500);
+      background-color: var(--indigo-50);
+    }
+
+    .file-dropzone.has-file {
+      border-style: solid;
+      border-color: var(--emerald-500);
+      background-color: var(--emerald-50);
+    }
+
+    .file-dropzone.input-error {
+      border-style: solid;
+      border-color: var(--rose-500);
+      background-color: var(--rose-50);
+    }
+
+    .file-dropzone-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-full);
+      background-color: #ffffff;
+      color: var(--indigo-600);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .file-dropzone.has-file .file-dropzone-icon {
+      color: var(--emerald-600);
+    }
+
+    .file-dropzone-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .file-dropzone-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .file-badge-readonly {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      background-color: var(--emerald-50);
+      color: var(--emerald-700);
+      border: 1px solid var(--emerald-200);
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .file-size-tag {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    .btn-download-file {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      background-color: var(--indigo-50);
+      color: var(--indigo-700);
+      border: 1px solid var(--indigo-100);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn-download-file:hover:not(:disabled) {
+      background-color: var(--indigo-600);
+      color: #ffffff;
+      border-color: var(--indigo-600);
+    }
+
+    .btn-download-file:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* Live Duplicate Feedback Boxes */
+    .feedback-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.5;
+      border: 1px solid transparent;
+      margin-top: 4px;
+    }
+
+    .feedback-error {
+      background-color: var(--rose-50);
+      color: var(--rose-800);
+      border-color: var(--rose-200);
+    }
+
+    .feedback-warning {
+      background-color: var(--amber-50);
+      color: var(--amber-800);
+      border-color: var(--amber-200);
+    }
+
+    .feedback-success {
+      background-color: var(--emerald-50);
+      color: var(--emerald-700);
+      border-color: var(--emerald-200);
+    }
+
+    /* =========================================================================
+       6. PROJECTS TABLE CARD
+       ========================================================================= */
+    .table-header-bar {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .table-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .table-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      padding: 2px 10px;
+      border-radius: var(--radius-full);
+      font-size: 0.78rem;
+      font-weight: 800;
+      background-color: var(--indigo-50);
+      color: var(--indigo-700);
+      border: 1px solid var(--indigo-100);
+    }
+
+    .table-subtitle {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .search-box {
+      position: relative;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .search-icon {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 38px 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-page);
+      font-size: 0.82rem;
+      color: var(--text-main);
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .search-input:focus {
+      background-color: #ffffff;
+      border-color: var(--indigo-500);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .projects-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+      min-width: 640px;
+    }
+
+    .projects-table thead th {
+      background-color: var(--bg-page);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    .projects-table tbody td {
+      padding: 14px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.86rem;
+      vertical-align: middle;
+    }
+
+    .projects-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    .projects-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .col-index {
+      font-weight: 700;
+      color: #94a3b8;
+      text-align: center;
+      width: 48px;
+    }
+
+    .col-student {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .col-section {
+      font-size: 0.78rem;
+      color: var(--text-body);
+      white-space: nowrap;
+    }
+
+    .section-chip {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      font-weight: 600;
+    }
+
+    .col-project {
+      font-weight: 800;
+      color: var(--indigo-700);
+    }
+
+    .col-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .col-time {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    .col-actions {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .action-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .empty-state {
+      padding: 48px 20px;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-lg);
+      background-color: var(--bg-subtle);
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+    }
+
+    .empty-state h3 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-body);
+    }
+
+    .empty-state p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* =========================================================================
+       7. TOAST NOTIFICATIONS (Bottom-Left)
+       ========================================================================= */
+    .toast-wrapper {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 1100;
+      max-width: calc(100vw - 40px);
+      transform: translateY(100px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+
+    .toast-wrapper.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-xl);
+      background-color: var(--slate-900);
+    }
+
+    .toast-success { background-color: var(--emerald-600); }
+    .toast-error { background-color: var(--rose-600); }
+    .toast-info { background-color: var(--slate-900); }
+
+    /* =========================================================================
+       8. MODALS (Direct children of body, fullscreen backdrop, z-index 1000)
+       ========================================================================= */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 1000;
+      background-color: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background-color: #ffffff;
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: var(--shadow-xl);
+      border: 1px solid var(--border-color);
+      animation: modalPop 0.18s ease-out;
+    }
+
+    .modal-card-sm {
+      max-width: 380px;
+      text-align: center;
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--bg-subtle);
+    }
+
+    .modal-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background-color: var(--indigo-50);
+      color: var(--indigo-600);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .modal-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .modal-close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background-color: transparent;
+      color: #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .modal-close-btn:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+    }
+
+    .ltr-input {
+      direction: ltr;
+      text-align: left;
+    }
+
+    .delete-icon-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-full);
+      background-color: var(--rose-100);
+      color: var(--rose-600);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+    }
+
+    .delete-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin: 8px 0 20px;
+      line-height: 1.6;
+    }
+
+    /* =========================================================================
+       9. RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @media (min-width: 640px) {
+      .container {
+        padding: 0 24px;
+      }
+      .brand-title {
+        font-size: 1.35rem;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .layout-grid {
+        grid-template-columns: 5fr 7fr;
+        gap: 28px;
+      }
+      .main-content {
+        padding: 32px 0 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       HEADER
+       ======================================================================= -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand-group">
+          <div class="brand-icon" aria-hidden="true">
+            <!-- Lightbulb SVG -->
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/>
+              <path d="M9 18h6"/>
+              <path d="M10 22h4"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">نظام تسجيل أفكار المشاريع</h1>
+            <div class="connection-status">
+              <span id="connectionDot" class="status-dot dot-amber"></span>
+              <span id="connectionText">جاري الاتصال بقاعدة البيانات...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <span id="regStatusBadge" class="status-badge badge-open">
+            <span class="status-dot dot-green"></span>
+            <span>التسجيل مفتوح</span>
+          </span>
+
+          <button type="button" id="adminLoginBtn" class="btn btn-secondary">
+            <!-- Shield SVG -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+            </svg>
+            <span>دخول الأدمن</span>
+          </button>
+
+          <button type="button" id="adminLogoutBtn" class="btn btn-danger-soft hidden">
+            <!-- LogOut SVG -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span>خروج الأدمن</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       MAIN CONTENT
+       ======================================================================= -->
+  <main class="main-content">
+    <div class="container">
+
+      <!-- Admin Control Bar (Visible only when authenticated) -->
+      <section id="adminPanel" class="admin-bar hidden">
+        <div class="admin-bar-info">
+          <div class="admin-bar-icon" aria-hidden="true">
+            <!-- ShieldCheck SVG -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="admin-bar-title">لوحة تحكم المشرف (Admin)</h2>
+            <p id="adminEmailLabel" class="admin-bar-email">وضع الإدارة مفعل</p>
+          </div>
+        </div>
+
+        <div class="admin-bar-actions">
+          <button type="button" id="exportExcelBtn" class="btn btn-excel">
+            <!-- FileSpreadsheet SVG -->
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
+              <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+              <path d="M8 13h2"/>
+              <path d="M14 13h2"/>
+              <path d="M8 17h2"/>
+              <path d="M14 17h2"/>
+            </svg>
+            <span>تحميل Excel (.xlsx)</span>
+          </button>
+
+          <button type="button" id="toggleRegBtn" class="btn btn-amber">
+            <!-- Lock SVG -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span id="toggleRegText">إغلاق التسجيل</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Closed Registration Banner -->
+      <div id="closedBanner" class="closed-banner hidden">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--rose-600); margin-top: 2px;">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <div>
+          <h3>تم إغلاق باب تسجيل الأفكار</h3>
+          <p>لا يمكن إضافة مشاريع جديدة حالياً. يمكنك الاطلاع على القائمة المسجلة أدناه.</p>
+        </div>
+      </div>
+
+      <!-- Responsive 2-Column Grid -->
+      <div class="layout-grid">
+
+        <!-- Left/Start Column: Registration Form -->
+        <section class="card">
+          <div class="form-card-header">
+            <h2>
+              <!-- PenTool SVG -->
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+              </svg>
+              <span>تسجيل فكرة مشروع جديدة</span>
+            </h2>
+            <p>فحص ذكي ثنائي اللغة (عربي / إنجليزي) لمنع تكرار الأفكار بين الطلاب.</p>
+          </div>
+
+          <form id="projectForm" class="form-body" novalidate>
+            <div class="form-group">
+              <label for="studentName" class="form-label">
+                اسم الطالب (أو أعضاء الفريق) <span class="req-star">*</span>
+              </label>
+              <input type="text" id="studentName" class="form-input" required placeholder="مثال: أحمد محمد علي">
+              <div id="studentFeedback" class="feedback-box feedback-error hidden"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="studentSection" class="form-label">
+                السكشن / المجموعة <span class="opt-tag">(اختياري)</span>
+              </label>
+              <input type="text" id="studentSection" class="form-input" placeholder="مثال: سكشن 2 أو Group A">
+            </div>
+
+            <div class="form-group">
+              <label for="projectTitle" class="form-label">
+                اسم / فكرة المشروع (عربي أو إنجليزي) <span class="req-star">*</span>
+              </label>
+              <input type="text" id="projectTitle" class="form-input" required placeholder="مثال: DC Motor Control أو دي سي موتور">
+              <div id="liveFeedback" class="feedback-box hidden"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="projectFile" class="form-label">
+                ملف المشروع (MATLAB Simulink - .slx) <span class="req-star">*</span>
+              </label>
+              <label for="projectFile" id="fileDropzone" class="file-dropzone">
+                <input type="file" id="projectFile" class="file-input-hidden" accept=".slx,.mdl" required>
+                <div class="file-dropzone-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </div>
+                <span id="fileDropzoneTitle" class="file-dropzone-title">اضغط لاختيار ملف Simulink (.slx أو .mdl)</span>
+                <span id="fileDropzoneSub" class="file-dropzone-sub">إجباري — الحد الأقصى لحجم الملف 700 KB</span>
+              </label>
+              <div id="fileFeedback" class="feedback-box feedback-error hidden"></div>
+            </div>
+
+            <button type="submit" id="submitBtn" class="btn btn-primary btn-full">
+              <!-- CheckCircle SVG -->
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+              <span id="submitBtnText">تأكيد وحجز الفكرة</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- Right/End Column: Real-Time Projects Table -->
+        <section class="card">
+          <div class="table-header-bar">
+            <div>
+              <div class="table-title-wrap">
+                <h2 class="table-title">الأفكار المحجوزة حالياً</h2>
+                <span id="projectsCount" class="count-pill">0</span>
+              </div>
+              <p class="table-subtitle">تحديث مباشر ولحظي لجميع الطلاب</p>
+            </div>
+
+            <div class="search-box">
+              <span class="search-icon" aria-hidden="true">
+                <!-- Search SVG -->
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"/>
+                  <path d="m21 21-4.3-4.3"/>
+                </svg>
+              </span>
+              <input type="text" id="searchInput" class="search-input" placeholder="ابحث بالاسم أو المشروع (عربي / EN)...">
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="projects-table">
+              <thead>
+                <tr>
+                  <th style="text-align: center;">#</th>
+                  <th>اسم الطالب / الفريق</th>
+                  <th>السكشن</th>
+                  <th>اسم / فكرة المشروع</th>
+                  <th>ملف Simulink</th>
+                  <th>وقت التسجيل</th>
+                  <th id="adminActionsHeader" class="hidden" style="text-align: center;">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="projectsTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="emptyState" class="empty-state hidden">
+            <div class="empty-icon" aria-hidden="true">
+              <!-- FolderOpen SVG -->
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>
+              </svg>
+            </div>
+            <h3 id="emptyStateTitle">لا توجد أفكار مسجلة بعد</h3>
+            <p id="emptyStateDesc">كن أول من يسجل فكرة مشروعه من خلال النموذج</p>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- =======================================================================
+       TOAST NOTIFICATION (Bottom-Left)
+       ======================================================================= -->
+  <div id="toast" class="toast-wrapper" role="status" aria-live="polite">
+    <div id="toastContent" class="toast-box toast-info"></div>
+  </div>
+
+  <!-- =======================================================================
+       MODALS (Direct children of <body>, hidden by default, z-index 1000)
+       ======================================================================= -->
+
+  <!-- 1. Admin Login Modal -->
+  <div id="adminLoginModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="adminLoginModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div class="modal-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+              <path d="M12 8v4"/>
+              <path d="M12 16h.01"/>
+            </svg>
+          </div>
+          <div>
+            <h3 id="adminLoginModalTitle" class="modal-title">دخول المشرف (Admin)</h3>
+            <p class="modal-subtitle">تسجيل الدخول عبر حساب Firebase المعتمد</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="adminLoginModal" aria-label="إغلاق">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="adminLoginForm" class="modal-form">
+        <div class="form-group">
+          <label for="adminEmail" class="form-label">البريد الإلكتروني للأدمن</label>
+          <input type="email" id="adminEmail" class="form-input ltr-input" required placeholder="admin@example.com" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="adminPassword" class="form-label">كلمة المرور</label>
+          <input type="password" id="adminPassword" class="form-input ltr-input" required placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <div id="loginError" class="feedback-box feedback-error hidden"></div>
+        <div class="modal-actions">
+          <button type="submit" id="loginSubmitBtn" class="btn btn-primary">تسجيل الدخول</button>
+          <button type="button" class="btn btn-secondary" data-close-modal="adminLoginModal">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Edit Project Modal -->
+  <div id="editModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div class="modal-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+              <path d="m15 5 4 4"/>
+            </svg>
+          </div>
+          <div>
+            <h3 id="editModalTitle" class="modal-title">تعديل بيانات المشروع</h3>
+            <p class="modal-subtitle">تحديث السجل مباشرة في قاعدة البيانات</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="editModal" aria-label="إغلاق">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="editForm" class="modal-form">
+        <input type="hidden" id="editProjectId">
+        <div class="form-group">
+          <label for="editStudentName" class="form-label">اسم الطالب / الفريق <span class="req-star">*</span></label>
+          <input type="text" id="editStudentName" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label for="editStudentSection" class="form-label">السكشن / المجموعة</label>
+          <input type="text" id="editStudentSection" class="form-input">
+        </div>
+        <div class="form-group">
+          <label for="editProjectTitle" class="form-label">اسم / فكرة المشروع <span class="req-star">*</span></label>
+          <input type="text" id="editProjectTitle" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label for="editProjectFile" class="form-label">
+            تحديث ملف Simulink (.slx / .mdl) <span class="opt-tag">(اختياري)</span>
+          </label>
+          <label for="editProjectFile" id="editFileDropzone" class="file-dropzone">
+            <input type="file" id="editProjectFile" class="file-input-hidden" accept=".slx,.mdl">
+            <span id="editFileDropzoneTitle" class="file-dropzone-title">اضغط لاستبدال الملف الحالي (اختياري)</span>
+            <span id="editFileDropzoneSub" class="file-dropzone-sub">اتركه فارغاً للإبقاء على الملف الحالي — بحد أقصى 700 KB</span>
+          </label>
+        </div>
+        <div id="editError" class="feedback-box feedback-error hidden"></div>
+        <div class="modal-actions">
+          <button type="submit" id="editSubmitBtn" class="btn btn-primary">حفظ التعديلات</button>
+          <button type="button" class="btn btn-secondary" data-close-modal="editModal">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Confirm Delete Modal -->
+  <div id="confirmDeleteModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="delete-icon-circle" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18"/>
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+          <line x1="10" y1="11" x2="10" y2="17"/>
+          <line x1="14" y1="11" x2="14" y2="17"/>
+        </svg>
+      </div>
+      <h3 id="deleteModalTitle" class="modal-title">تأكيد حذف المشروع؟</h3>
+      <p id="deleteTargetName" class="delete-desc"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirmDeleteBtn" class="btn btn-danger">نعم، احذف</button>
+        <button type="button" class="btn btn-secondary" data-close-modal="confirmDeleteModal">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       FIREBASE v10.12.2 MODULAR SDK & APPLICATION LOGIC
+       ======================================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      getDoc,
+      updateDoc,
+      deleteDoc,
+      doc,
+      onSnapshot,
+      query,
+      orderBy,
+      setDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    // Hardcoded Firebase Configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyBPj2vTaIho6Vsk_LApUfYj-VUDZCukFcI",
+      authDomain: "drahmed-c8524.firebaseapp.com",
+      projectId: "drahmed-c8524",
+      storageBucket: "drahmed-c8524.firebasestorage.app",
+      messagingSenderId: "689622865027",
+      appId: "1:689622865027:web:3de10c21d0ee5cb87237b6",
+      measurementId: "G-15YCS2QB30"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    // Application State
+    let allProjects = [];
+    let isAdmin = false;
+    let isRegistrationOpen = true;
+    let pendingDeleteId = null;
+    let toastTimer = null;
+
+    // DOM References
+    const connectionDot = document.getElementById('connectionDot');
+    const connectionText = document.getElementById('connectionText');
+    const regStatusBadge = document.getElementById('regStatusBadge');
+    const adminLoginBtn = document.getElementById('adminLoginBtn');
+    const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+    const adminPanel = document.getElementById('adminPanel');
+    const adminEmailLabel = document.getElementById('adminEmailLabel');
+    const exportExcelBtn = document.getElementById('exportExcelBtn');
+    const toggleRegBtn = document.getElementById('toggleRegBtn');
+    const toggleRegText = document.getElementById('toggleRegText');
+    const closedBanner = document.getElementById('closedBanner');
+
+    const projectForm = document.getElementById('projectForm');
+    const studentNameInput = document.getElementById('studentName');
+    const studentSectionInput = document.getElementById('studentSection');
+    const projectTitleInput = document.getElementById('projectTitle');
+    const projectFileInput = document.getElementById('projectFile');
+    const fileDropzone = document.getElementById('fileDropzone');
+    const fileDropzoneTitle = document.getElementById('fileDropzoneTitle');
+    const fileDropzoneSub = document.getElementById('fileDropzoneSub');
+    const fileFeedback = document.getElementById('fileFeedback');
+    const studentFeedback = document.getElementById('studentFeedback');
+    const liveFeedback = document.getElementById('liveFeedback');
+    const submitBtn = document.getElementById('submitBtn');
+    const submitBtnText = document.getElementById('submitBtnText');
+
+    const projectsCount = document.getElementById('projectsCount');
+    const searchInput = document.getElementById('searchInput');
+    const adminActionsHeader = document.getElementById('adminActionsHeader');
+    const projectsTableBody = document.getElementById('projectsTableBody');
+    const emptyState = document.getElementById('emptyState');
+    const emptyStateTitle = document.getElementById('emptyStateTitle');
+    const emptyStateDesc = document.getElementById('emptyStateDesc');
+
+    // Modals & Modal Inputs
+    const adminLoginModal = document.getElementById('adminLoginModal');
+    const adminLoginForm = document.getElementById('adminLoginForm');
+    const adminEmailInput = document.getElementById('adminEmail');
+    const adminPasswordInput = document.getElementById('adminPassword');
+    const loginError = document.getElementById('loginError');
+    const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+
+    const editModal = document.getElementById('editModal');
+    const editForm = document.getElementById('editForm');
+    const editProjectId = document.getElementById('editProjectId');
+    const editStudentName = document.getElementById('editStudentName');
+    const editStudentSection = document.getElementById('editStudentSection');
+    const editProjectTitle = document.getElementById('editProjectTitle');
+    const editProjectFileInput = document.getElementById('editProjectFile');
+    const editFileDropzone = document.getElementById('editFileDropzone');
+    const editFileDropzoneTitle = document.getElementById('editFileDropzoneTitle');
+    const editFileDropzoneSub = document.getElementById('editFileDropzoneSub');
+    const editError = document.getElementById('editError');
+    const editSubmitBtn = document.getElementById('editSubmitBtn');
+
+    const confirmDeleteModal = document.getElementById('confirmDeleteModal');
+    const deleteTargetName = document.getElementById('deleteTargetName');
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+    const toastEl = document.getElementById('toast');
+    const toastContent = document.getElementById('toastContent');
+
+    // =========================================================================
+    // SIMULINK FILE VALIDATION & BASE64 HELPERS
+    // =========================================================================
+    const MAX_FILE_SIZE_BYTES = 700 * 1024; // 700 KB (safe under Firestore 1MB limit after Base64)
+
+    function formatFileSize(bytes) {
+      if (!bytes || isNaN(bytes)) return '-';
+      const kb = bytes / 1024;
+      return kb < 10 ? `${kb.toFixed(1)} KB` : `${Math.round(kb)} KB`;
+    }
+
+    function getFileExtension(fileName) {
+      if (!fileName) return '';
+      const idx = fileName.lastIndexOf('.');
+      return idx !== -1 ? fileName.slice(idx).toLowerCase() : '';
+    }
+
+    function validateSimulinkFile(file) {
+      if (!file) {
+        return { valid: false, message: 'يرجى رفع ملف المشروع بصيغة MATLAB Simulink (.slx أو .mdl).' };
+      }
+      const ext = getFileExtension(file.name);
+      if (ext !== '.slx' && ext !== '.mdl') {
+        return { valid: false, message: 'صيغة الملف غير مدعومة! يُسمح فقط بملفات MATLAB Simulink (.slx أو .mdl).' };
+      }
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        return { valid: false, message: `حجم الملف (${formatFileSize(file.size)}) يتجاوز الحد الأقصى المسموح به (700 KB).` };
+      }
+      return { valid: true, message: '' };
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('فشل قراءة الملف'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function dataURLToBlob(dataURL) {
+      const parts = dataURL.split(',');
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+      const binary = atob(parts[1]);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
+    function resetFileDropzoneUI() {
+      fileDropzone.classList.remove('has-file', 'input-error');
+      fileDropzoneTitle.textContent = 'اضغط لاختيار ملف Simulink (.slx أو .mdl)';
+      fileDropzoneSub.textContent = 'إجباري — الحد الأقصى لحجم الملف 700 KB';
+      fileFeedback.classList.add('hidden');
+    }
+
+    projectFileInput.addEventListener('change', () => {
+      const file = projectFileInput.files[0];
+      if (!file) {
+        resetFileDropzoneUI();
+        validateRegistrationLive();
+        return;
+      }
+      const check = validateSimulinkFile(file);
+      if (!check.valid) {
+        fileDropzone.classList.remove('has-file');
+        fileDropzone.classList.add('input-error');
+        fileDropzoneTitle.textContent = file.name;
+        fileDropzoneSub.textContent = formatFileSize(file.size);
+        fileFeedback.textContent = `⛔ ${check.message}`;
+        fileFeedback.classList.remove('hidden');
+      } else {
+        fileDropzone.classList.remove('input-error');
+        fileDropzone.classList.add('has-file');
+        fileDropzoneTitle.textContent = `✅ ${file.name}`;
+        fileDropzoneSub.textContent = `الحجم: ${formatFileSize(file.size)} — جاهز للرفع`;
+        fileFeedback.classList.add('hidden');
+      }
+      validateRegistrationLive();
+    });
+
+    editProjectFileInput.addEventListener('change', () => {
+      const file = editProjectFileInput.files[0];
+      if (!file) {
+        editFileDropzone.classList.remove('has-file', 'input-error');
+        editFileDropzoneTitle.textContent = 'اضغط لاستبدال الملف الحالي (اختياري)';
+        editFileDropzoneSub.textContent = 'اتركه فارغاً للإبقاء على الملف الحالي — بحد أقصى 700 KB';
+        return;
+      }
+      const check = validateSimulinkFile(file);
+      if (!check.valid) {
+        editFileDropzone.classList.remove('has-file');
+        editFileDropzone.classList.add('input-error');
+        editFileDropzoneTitle.textContent = file.name;
+        editFileDropzoneSub.textContent = check.message;
+      } else {
+        editFileDropzone.classList.remove('input-error');
+        editFileDropzone.classList.add('has-file');
+        editFileDropzoneTitle.textContent = `✅ ${file.name}`;
+        editFileDropzoneSub.textContent = `الحجم: ${formatFileSize(file.size)} — سيتم استبدال الملف عند الحفظ`;
+      }
+    });
+
+    // =========================================================================
+    // HELPERS (Toast, Modals, Escaping, Date Formatting)
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      const div = document.createElement('div');
+      div.textContent = String(str);
+      return div.innerHTML;
+    }
+
+    function showToast(message, type = 'info') {
+      toastContent.textContent = message;
+      toastContent.className = `toast-box toast-${type}`;
+      toastEl.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('show');
+      }, 3600);
+    }
+
+    function openModal(modalEl) {
+      modalEl.classList.remove('hidden');
+    }
+
+    function closeModal(modalEl) {
+      modalEl.classList.add('hidden');
+    }
+
+    function formatTime(proj) {
+      if (proj.createdAtText) return proj.createdAtText;
+      if (proj.createdAt && typeof proj.createdAt.toDate === 'function') {
+        return proj.createdAt.toDate().toLocaleString('ar-EG', {
+          dateStyle: 'short',
+          timeStyle: 'short'
+        });
+      }
+      return '-';
+    }
+
+    // Close modals via close buttons, backdrop click, or Escape key
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.closeModal);
+        if (target) closeModal(target);
+      });
+    });
+
+    [adminLoginModal, editModal, confirmDeleteModal].forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closeModal(overlay);
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        [adminLoginModal, editModal, confirmDeleteModal].forEach(closeModal);
+      }
+    });
+
+    // =========================================================================
+    // LIVE VALIDATION & UI STATE
+    // =========================================================================
+    function validateRegistrationLive() {
+      const nameVal = studentNameInput.value.trim();
+      const titleVal = projectTitleInput.value.trim();
+
+      let hasBlockingError = false;
+
+      // 1. Check Duplicate Student Name
+      const dupStudent = findDuplicateStudent(nameVal);
+      if (dupStudent) {
+        hasBlockingError = true;
+        studentNameInput.classList.add('input-error');
+        studentFeedback.textContent = `⛔ الطالب "${dupStudent.studentName}" مسجل بالفعل بمشروع: "${dupStudent.projectTitle}".`;
+        studentFeedback.classList.remove('hidden');
+      } else {
+        studentNameInput.classList.remove('input-error');
+        studentFeedback.classList.add('hidden');
+      }
+
+      // 2. Check Project Idea Similarity
+      if (titleVal.length < 2) {
+        liveFeedback.classList.add('hidden');
+        projectTitleInput.classList.remove('input-error', 'input-ok');
+      } else {
+        const { project, score } = findBestMatchingProject(titleVal);
+        const pct = Math.round(score * 100);
+
+        if (project && score >= 0.75) {
+          hasBlockingError = true;
+          projectTitleInput.classList.add('input-error');
+          projectTitleInput.classList.remove('input-ok');
+          liveFeedback.className = 'feedback-box feedback-error';
+          liveFeedback.innerHTML = `⛔ هذه الفكرة محجوزة بالفعل بواسطة: <u>${escapeHtml(project.studentName)}</u> — (${escapeHtml(project.projectTitle)}) [تطابق ${pct}%]`;
+          liveFeedback.classList.remove('hidden');
+        } else if (project && score >= 0.45) {
+          projectTitleInput.classList.remove('input-error', 'input-ok');
+          liveFeedback.className = 'feedback-box feedback-warning';
+          liveFeedback.innerHTML = `⚠️ تنبيه: توجد فكرة قريبة مسجلة باسم <strong>${escapeHtml(project.projectTitle)}</strong> للطالب (${escapeHtml(project.studentName)}) [تشابه ${pct}%]. تأكد من وجود اختلاف واضح.`;
+          liveFeedback.classList.remove('hidden');
+        } else {
+          projectTitleInput.classList.remove('input-error');
+          projectTitleInput.classList.add('input-ok');
+          liveFeedback.className = 'feedback-box feedback-success';
+          liveFeedback.textContent = '✅ الفكرة متاحة ويمكنك تسجيلها الآن.';
+          liveFeedback.classList.remove('hidden');
+        }
+      }
+
+      // 3. Check selected file validity if one is chosen
+      const selectedFile = projectFileInput.files[0];
+      if (selectedFile && !validateSimulinkFile(selectedFile).valid) {
+        hasBlockingError = true;
+      }
+
+      submitBtn.disabled = !isRegistrationOpen || hasBlockingError;
+    }
+
+    studentNameInput.addEventListener('input', validateRegistrationLive);
+    projectTitleInput.addEventListener('input', validateRegistrationLive);
+
+    function updateRegistrationUI() {
+      if (isRegistrationOpen) {
+        regStatusBadge.className = 'status-badge badge-open';
+        regStatusBadge.innerHTML = '<span class="status-dot dot-green"></span><span>التسجيل مفتوح</span>';
+        closedBanner.classList.add('hidden');
+        toggleRegText.textContent = 'إغلاق التسجيل';
+      } else {
+        regStatusBadge.className = 'status-badge badge-closed';
+        regStatusBadge.innerHTML = '<span class="status-dot dot-red"></span><span>التسجيل مغلق</span>';
+        closedBanner.classList.remove('hidden');
+        toggleRegText.textContent = 'فتح التسجيل';
+      }
+      validateRegistrationLive();
+    }
+
+    // =========================================================================
+    // TABLE RENDERING & BILINGUAL SEARCH
+    // =========================================================================
+    function renderProjectsTable() {
+      const rawQuery = searchInput.value.trim();
+      const lowerQuery = rawQuery.toLowerCase();
+      const normQuery = normalizeText(rawQuery);
+
+      projectsCount.textContent = allProjects.length;
+      adminActionsHeader.classList.toggle('hidden', !isAdmin);
+
+      const filtered = allProjects.filter(p => {
+        if (!rawQuery) return true;
+        const nameMatch = (p.studentName || '').toLowerCase().includes(lowerQuery);
+        const secMatch = (p.studentSection || '').toLowerCase().includes(lowerQuery);
+        const titleMatch = (p.projectTitle || '').toLowerCase().includes(lowerQuery);
+        const normTitleMatch = normQuery && normalizeText(p.projectTitle).includes(normQuery);
+        const simMatch = calculateSimilarity(rawQuery, p.projectTitle) >= 0.45;
+        return nameMatch || secMatch || titleMatch || normTitleMatch || simMatch;
+      });
+
+      if (filtered.length === 0) {
+        projectsTableBody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        if (allProjects.length > 0 && rawQuery) {
+          emptyStateTitle.textContent = 'لا توجد نتائج مطابقة لبحثك';
+          emptyStateDesc.textContent = 'جرب البحث بكلمات أخرى بالعربية أو الإنجليزية.';
+        } else {
+          emptyStateTitle.textContent = 'لا توجد أفكار مسجلة بعد';
+          emptyStateDesc.textContent = 'كن أول من يسجل فكرة مشروعه من خلال النموذج';
+        }
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      projectsTableBody.innerHTML = filtered.map((p, idx) => {
+        const secVal = p.studentSection || '-';
+        const timeVal = formatTime(p);
+        const ext = getFileExtension(p.fileName) || '.slx';
+        const sizeLabel = p.fileSize ? formatFileSize(p.fileSize) : '';
+
+        let fileCellHtml = '<span style="color:#94a3b8;font-size:0.78rem;">-</span>';
+        if (p.hasFile || p.fileName) {
+          if (isAdmin) {
+            fileCellHtml = `
+              <button type="button" class="btn-download-file" data-download-id="${escapeHtml(p.id)}" title="${escapeHtml(p.fileName || 'تحميل الملف')}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>تحميل الملف (${escapeHtml(ext)})</span>
+              </button>
+              ${sizeLabel ? `<span class="file-size-tag">${escapeHtml(sizeLabel)}</span>` : ''}
+            `;
+          } else {
+            fileCellHtml = `
+              <span class="file-badge-readonly">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 6 9 17l-5-5"/>
+                </svg>
+                <span>تم الرفع (${escapeHtml(ext)})</span>
+              </span>
+              ${sizeLabel ? `<span class="file-size-tag">${escapeHtml(sizeLabel)}</span>` : ''}
+            `;
+          }
+        }
+
+        const adminCells = isAdmin ? `
+          <td class="col-actions">
+            <div class="action-btns">
+              <button type="button" class="icon-btn icon-btn-edit" data-edit-id="${escapeHtml(p.id)}" title="تعديل">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                  <path d="m15 5 4 4"/>
+                </svg>
+              </button>
+              <button type="button" class="icon-btn icon-btn-delete" data-delete-id="${escapeHtml(p.id)}" title="حذف">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6h18"/>
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        ` : '';
+
+        return `
+          <tr>
+            <td class="col-index">${idx + 1}</td>
+            <td class="col-student">${escapeHtml(p.studentName)}</td>
+            <td class="col-section">${secVal !== '-' ? `<span class="section-chip">${escapeHtml(secVal)}</span>` : '-'}</td>
+            <td class="col-project" dir="auto">${escapeHtml(p.projectTitle)}</td>
+            <td style="white-space: nowrap;">${fileCellHtml}</td>
+            <td class="col-time">${escapeHtml(timeVal)}</td>
+            ${adminCells}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    searchInput.addEventListener('input', renderProjectsTable);
+
+    // Delegate Download / Edit / Delete Clicks in Table
+    projectsTableBody.addEventListener('click', async (e) => {
+      const downloadBtn = e.target.closest('[data-download-id]');
+      if (downloadBtn) {
+        if (!isAdmin) return;
+        const projId = downloadBtn.dataset.downloadId;
+        const proj = allProjects.find(p => p.id === projId);
+        const origHtml = downloadBtn.innerHTML;
+        downloadBtn.disabled = true;
+        downloadBtn.textContent = 'جاري التحميل...';
+
+        try {
+          const fileSnap = await getDoc(doc(db, "project_files", projId));
+          if (!fileSnap.exists() || !fileSnap.data().fileData) {
+            showToast('عذراً، لم يتم العثور على الملف في قاعدة البيانات.', 'error');
+            return;
+          }
+          const fData = fileSnap.data();
+          const blob = dataURLToBlob(fData.fileData);
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const safeStudent = (proj?.studentName || 'student').replace(/[\\/:*?"<>|]/g, '_');
+          a.href = url;
+          a.download = `${safeStudent}_${fData.fileName || 'model.slx'}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('تم تحميل ملف Simulink بنجاح.', 'success');
+        } catch (err) {
+          console.error('Download error:', err);
+          showToast('تعذر تحميل الملف. تحقق من صلاحيات Firestore Rules.', 'error');
+        } finally {
+          downloadBtn.disabled = false;
+          downloadBtn.innerHTML = origHtml;
+        }
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-edit-id]');
+      if (editBtn) {
+        const proj = allProjects.find(p => p.id === editBtn.dataset.editId);
+        if (!proj) return;
+        editProjectId.value = proj.id;
+        editStudentName.value = proj.studentName || '';
+        editStudentSection.value = proj.studentSection === '-' ? '' : (proj.studentSection || '');
+        editProjectTitle.value = proj.projectTitle || '';
+        editProjectFileInput.value = '';
+        editFileDropzone.classList.remove('has-file', 'input-error');
+        editFileDropzoneTitle.textContent = proj.fileName
+          ? `الملف الحالي: ${proj.fileName} (اضغط للاستبدال)`
+          : 'اضغط لرفع ملف Simulink (.slx / .mdl)';
+        editFileDropzoneSub.textContent = 'اتركه فارغاً للإبقاء على الملف الحالي — بحد أقصى 700 KB';
+        editError.classList.add('hidden');
+        openModal(editModal);
+        return;
+      }
+
+      const deleteBtn = e.target.closest('[data-delete-id]');
+      if (deleteBtn) {
+        const proj = allProjects.find(p => p.id === deleteBtn.dataset.deleteId);
+        if (!proj) return;
+        pendingDeleteId = proj.id;
+        deleteTargetName.textContent = `سيتم حذف مشروع "${proj.projectTitle}" للطالب (${proj.studentName}) نهائياً.`;
+        openModal(confirmDeleteModal);
+      }
+    });
+
+    // =========================================================================
+    // REAL-TIME FIRESTORE & AUTH LISTENERS
+    // =========================================================================
+    const projectsQuery = query(collection(db, "projects"), orderBy("createdAt", "asc"));
+
+    onSnapshot(projectsQuery, (snapshot) => {
+      allProjects = snapshot.docs.map(docSnap => {
+        const d = docSnap.data();
+        return {
+          id: docSnap.id,
+          studentName: d.studentName || '',
+          studentSection: d.studentSection || d.section || '-',
+          projectTitle: d.projectTitle || '',
+          fileName: d.fileName || '',
+          fileSize: d.fileSize || 0,
+          hasFile: Boolean(d.hasFile || d.fileName),
+          createdAt: d.createdAt || null,
+          createdAtText: d.createdAtText || ''
+        };
+      });
+
+      connectionDot.className = 'status-dot dot-green';
+      connectionText.textContent = 'متصل بقاعدة البيانات المباشرة';
+      renderProjectsTable();
+      validateRegistrationLive();
+    }, (error) => {
+      console.error('Firestore listener error:', error);
+      connectionDot.className = 'status-dot dot-red';
+      connectionText.textContent = 'تعذر الاتصال بقاعدة البيانات';
+      showToast('خطأ في قراءة البيانات. تحقق من الاتصال أو Firestore Rules.', 'error');
+    });
+
+    onSnapshot(doc(db, "settings", "config"), (docSnap) => {
+      isRegistrationOpen = docSnap.exists() ? docSnap.data().isOpen !== false : true;
+      updateRegistrationUI();
+    }, (error) => {
+      console.error('Settings listener error:', error);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      isAdmin = Boolean(user);
+      adminPanel.classList.toggle('hidden', !isAdmin);
+      adminLoginBtn.classList.toggle('hidden', isAdmin);
+      adminLogoutBtn.classList.toggle('hidden', !isAdmin);
+      if (user) {
+        adminEmailLabel.textContent = `مسجل الدخول كـ: ${user.email}`;
+      }
+      renderProjectsTable();
+    });
+
+    // =========================================================================
+    // FORM SUBMISSION (STUDENT)
+    // =========================================================================
+    projectForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!isRegistrationOpen) {
+        showToast('عذراً، باب التسجيل مغلق حالياً.', 'error');
+        return;
+      }
+
+      const studentName = studentNameInput.value.trim();
+      const studentSection = studentSectionInput.value.trim();
+      const projectTitle = projectTitleInput.value.trim();
+      const file = projectFileInput.files[0];
+
+      if (!studentName || !projectTitle) {
+        showToast('يرجى إدخال اسم الطالب وفكرة المشروع.', 'error');
+        return;
+      }
+
+      const fileCheck = validateSimulinkFile(file);
+      if (!fileCheck.valid) {
+        fileFeedback.textContent = `⛔ ${fileCheck.message}`;
+        fileFeedback.classList.remove('hidden');
+        fileDropzone.classList.add('input-error');
+        showToast(fileCheck.message, 'error');
+        return;
+      }
+
+      const dupStudent = findDuplicateStudent(studentName);
+      if (dupStudent) {
+        showToast(`الطالب "${dupStudent.studentName}" مسجل مشروعاً بالفعل!`, 'error');
+        validateRegistrationLive();
+        return;
+      }
+
+      const { project, score } = findBestMatchingProject(projectTitle);
+      if (project && score >= 0.75) {
+        showToast(`هذه الفكرة محجوزة بالفعل للطالب: ${project.studentName}`, 'error');
+        validateRegistrationLive();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtnText.textContent = 'جاري رفع الملف وحفظ المشروع...';
+
+      try {
+        const fileData = await readFileAsDataURL(file);
+        const newProjRef = doc(collection(db, "projects"));
+        const projectId = newProjRef.id;
+
+        // 1. Save private file first in project_files/{projectId}
+        await setDoc(doc(db, "project_files", projectId), {
+          fileName: file.name,
+          fileSize: file.size,
+          fileData,
+          studentName,
+          projectTitle,
+          createdAt: serverTimestamp()
+        });
+
+        // 2. Save public metadata only in projects/{projectId}
+        await setDoc(newProjRef, {
+          studentName,
+          studentSection: studentSection || '-',
+          projectTitle,
+          fileName: file.name,
+          fileSize: file.size,
+          hasFile: true,
+          createdAt: serverTimestamp(),
+          createdAtText: new Date().toLocaleString('ar-EG', {
+            dateStyle: 'short',
+            timeStyle: 'short'
+          })
+        });
+
+        projectForm.reset();
+        resetFileDropzoneUI();
+        liveFeedback.classList.add('hidden');
+        studentFeedback.classList.add('hidden');
+        projectTitleInput.classList.remove('input-ok', 'input-error');
+        studentNameInput.classList.remove('input-error');
+        showToast('تم رفع الملف وحجز فكرة المشروع بنجاح!', 'success');
+      } catch (err) {
+        console.error('Submit error:', err);
+        showToast('حدث خطأ أثناء رفع الملف أو الحفظ. تأكد من الاتصال وصلاحيات Firestore.', 'error');
+      } finally {
+        submitBtnText.textContent = 'تأكيد وحجز الفكرة';
+        validateRegistrationLive();
+      }
+    });
+
+    // =========================================================================
+    // ADMIN ACTIONS (AUTH, TOGGLE, EDIT, DELETE, EXCEL EXPORT)
+    // =========================================================================
+    adminLoginBtn.addEventListener('click', () => {
+      loginError.classList.add('hidden');
+      adminPasswordInput.value = '';
+      openModal(adminLoginModal);
+      setTimeout(() => adminEmailInput.focus(), 60);
+    });
+
+    adminLoginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = adminEmailInput.value.trim();
+      const password = adminPasswordInput.value;
+      if (!email || !password) return;
+
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = 'جاري التحقق...';
+      loginError.classList.add('hidden');
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        closeModal(adminLoginModal);
+        adminPasswordInput.value = '';
+        showToast('تم تسجيل دخول المشرف بنجاح.', 'success');
+      } catch (err) {
+        console.error('Login error:', err);
+        loginError.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+        loginError.classList.remove('hidden');
+      } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = 'تسجيل الدخول';
+      }
+    });
+
+    adminLogoutBtn.addEventListener('click', async () => {
+      try {
+        await signOut(auth);
+        showToast('تم تسجيل الخروج من وضع الأدمن.', 'info');
+      } catch (err) {
+        showToast('حدث خطأ أثناء تسجيل الخروج.', 'error');
+      }
+    });
+
+    toggleRegBtn.addEventListener('click', async () => {
+      if (!isAdmin) return;
+      const nextState = !isRegistrationOpen;
+      try {
+        await setDoc(doc(db, "settings", "config"), { isOpen: nextState }, { merge: true });
+        showToast(nextState ? 'تم فتح باب التسجيل للطلاب.' : 'تم إغلاق باب التسجيل.', 'success');
+      } catch (err) {
+        console.error('Toggle registration error:', err);
+        showToast('تعذر تحديث حالة التسجيل. تحقق من صلاحيات Firestore Rules.', 'error');
+      }
+    });
+
+    editForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+
+      const id = editProjectId.value;
+      const studentName = editStudentName.value.trim();
+      const studentSection = editStudentSection.value.trim();
+      const projectTitle = editProjectTitle.value.trim();
+      const replacementFile = editProjectFileInput.files[0];
+
+      if (!studentName || !projectTitle) {
+        editError.textContent = 'يرجى إدخال اسم الطالب وفكرة المشروع.';
+        editError.classList.remove('hidden');
+        return;
+      }
+
+      if (replacementFile) {
+        const fileCheck = validateSimulinkFile(replacementFile);
+        if (!fileCheck.valid) {
+          editError.textContent = fileCheck.message;
+          editError.classList.remove('hidden');
+          return;
+        }
+      }
+
+      const dupStudent = findDuplicateStudent(studentName, id);
+      if (dupStudent) {
+        editError.textContent = `الطالب "${dupStudent.studentName}" مسجل بالفعل بمشروع آخر.`;
+        editError.classList.remove('hidden');
+        return;
+      }
+
+      const { project, score } = findBestMatchingProject(projectTitle, id);
+      if (project && score >= 0.75) {
+        editError.textContent = `هذه الفكرة محجوزة بالفعل للطالب: ${project.studentName} (${project.projectTitle}).`;
+        editError.classList.remove('hidden');
+        return;
+      }
+
+      editError.classList.add('hidden');
+      editSubmitBtn.disabled = true;
+
+      try {
+        const updatePayload = {
+          studentName,
+          studentSection: studentSection || '-',
+          projectTitle
+        };
+
+        if (replacementFile) {
+          const fileData = await readFileAsDataURL(replacementFile);
+          await setDoc(doc(db, "project_files", id), {
+            fileName: replacementFile.name,
+            fileSize: replacementFile.size,
+            fileData,
+            studentName,
+            projectTitle,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+
+          updatePayload.fileName = replacementFile.name;
+          updatePayload.fileSize = replacementFile.size;
+          updatePayload.hasFile = true;
+        }
+
+        await updateDoc(doc(db, "projects", id), updatePayload);
+        closeModal(editModal);
+        showToast('تم تحديث بيانات المشروع بنجاح.', 'success');
+      } catch (err) {
+        console.error('Edit error:', err);
+        showToast('حدث خطأ أثناء حفظ التعديلات.', 'error');
+      } finally {
+        editSubmitBtn.disabled = false;
+      }
+    });
+
+    confirmDeleteBtn.addEventListener('click', async () => {
+      if (!isAdmin || !pendingDeleteId) return;
+      const targetId = pendingDeleteId;
+      pendingDeleteId = null;
+      closeModal(confirmDeleteModal);
+
+      try {
+        await Promise.all([
+          deleteDoc(doc(db, "projects", targetId)),
+          deleteDoc(doc(db, "project_files", targetId))
+        ]);
+        showToast('تم حذف المشروع والملف المرفق بنجاح.', 'success');
+      } catch (err) {
+        console.error('Delete error:', err);
+        showToast('حدث خطأ أثناء حذف المشروع.', 'error');
+      }
+    });
+
+    exportExcelBtn.addEventListener('click', () => {
+      if (!isAdmin) return;
+      if (allProjects.length === 0) {
+        showToast('لا توجد بيانات مسجلة لتصديرها حالياً.', 'error');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        showToast('جاري تحميل مكتبة Excel، حاول مرة أخرى بعد لحظات.', 'error');
+        return;
+      }
+
+      try {
+        const rows = allProjects.map((p, index) => ({
+          'م': index + 1,
+          'اسم الطالب / الفريق': p.studentName,
+          'السكشن / المجموعة': p.studentSection || '-',
+          'اسم / فكرة المشروع': p.projectTitle,
+          'اسم ملف Simulink': p.fileName || '-',
+          'حجم الملف': p.fileSize ? formatFileSize(p.fileSize) : '-',
+          'وقت التسجيل': formatTime(p)
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(rows);
+        worksheet['!cols'] = [
+          { wch: 6 },
+          { wch: 28 },
+          { wch: 16 },
+          { wch: 32 },
+          { wch: 30 },
+          { wch: 14 },
+          { wch: 22 }
+        ];
+        worksheet['!views'] = [{ rightToLeft: true }];
+
+        const workbook = XLSX.utils.book_new();
+        workbook.Workbook = { Views: [{ RTL: true }] };
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'مشاريع الدفعة');
+        XLSX.writeFile(workbook, 'مشاريع_الدفعة.xlsx');
+        showToast('تم تحميل ملف مشاريع_الدفعة.xlsx بنجاح!', 'success');
+      } catch (err) {
+        console.error('Excel export error:', err);
+        showToast('حدث خطأ أثناء تصدير ملف Excel.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
